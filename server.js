@@ -3,7 +3,6 @@ import 'dotenv/config';
 
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 
 import analyzeRouter from './server/routes/analyze.js';
@@ -23,8 +22,6 @@ app.use(
   })
 );
 
-// Same-origin only, unless ALLOWED_ORIGIN is set.
-app.use('/api', cors({ origin: process.env.ALLOWED_ORIGIN || false }));
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/health', (req, res) => {

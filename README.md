@@ -21,7 +21,7 @@ The API key stays on the server. The browser never sees it.
 
 ```
 scamshield/
-  server.js                  Express app: security headers, CORS, static files
+  server.js                  Express app: security headers, static files
   server/
     routes/analyze.js        POST /api/analyze (with rate limit)
     routes/history.js        GET  /api/history, DELETE /api/history/:id
