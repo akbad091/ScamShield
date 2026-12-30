@@ -1,5 +1,5 @@
-const express = require('express');
-const db = require('../db');
+import express from 'express';
+import db from '../db/index.js';
 
 const router = express.Router();
 const MAX_ID = 2147483647; // largest PostgreSQL SERIAL value
@@ -32,4 +32,4 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

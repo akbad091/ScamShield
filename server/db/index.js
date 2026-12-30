@@ -1,4 +1,4 @@
-const { Pool } = require('pg');
+import { Pool } from 'pg';
 
 // The pool only exists when DATABASE_URL is set.
 const pool = process.env.DATABASE_URL
@@ -42,4 +42,5 @@ async function deleteAnalysis(id) {
   return rowCount > 0;
 }
 
-module.exports = { isEnabled, saveAnalysis, getRecent, deleteAnalysis, redact };
+// One object, so the tests can replace its functions.
+export default { isEnabled, saveAnalysis, getRecent, deleteAnalysis, redact };

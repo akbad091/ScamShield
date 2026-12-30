@@ -1,4 +1,4 @@
-const { validateResult, RISK_LEVELS, CATEGORIES } = require('./validate');
+import { validateResult, RISK_LEVELS, CATEGORIES } from './validate.js';
 
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -115,4 +115,4 @@ async function analyzeMessage(message) {
   return result;
 }
 
-module.exports = { analyzeMessage, AIError };
+export { analyzeMessage, AIError };

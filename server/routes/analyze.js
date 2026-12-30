@@ -1,8 +1,8 @@
-const express = require('express');
-const { rateLimit } = require('express-rate-limit');
-const { validateMessage } = require('../services/validate');
-const { analyzeMessage, AIError } = require('../services/aiService');
-const db = require('../db');
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { validateMessage } from '../services/validate.js';
+import { analyzeMessage, AIError } from '../services/aiService.js';
+import db from '../db/index.js';
 
 const router = express.Router();
 
@@ -37,4 +37,4 @@ router.post('/', limiter, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

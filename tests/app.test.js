@@ -1,10 +1,10 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const { validateMessage, validateResult } = require('../server/services/validate');
-const { analyzeMessage } = require('../server/services/aiService');
-const express = require('express');
-const db = require('../server/db');
-const historyRouter = require('../server/routes/history');
+import test from 'node:test';
+import assert from 'node:assert';
+import { validateMessage, validateResult } from '../server/services/validate.js';
+import { analyzeMessage } from '../server/services/aiService.js';
+import express from 'express';
+import db from '../server/db/index.js';
+import historyRouter from '../server/routes/history.js';
 
 const { redact } = db;
 

@@ -59,4 +59,4 @@ function validateResult(data) {
   };
 }
 
-module.exports = { MAX_LENGTH, RISK_LEVELS, CATEGORIES, validateMessage, validateResult };
+export { MAX_LENGTH, RISK_LEVELS, CATEGORIES, validateMessage, validateResult };

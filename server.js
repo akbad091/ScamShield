@@ -1,13 +1,14 @@
-require('dotenv').config({ quiet: true });
+// Must stay first: the imports below read the variables from .env.
+import 'dotenv/config';
 
-const path = require('node:path');
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
 
-const analyzeRouter = require('./server/routes/analyze');
-const historyRouter = require('./server/routes/history');
-const db = require('./server/db');
+import analyzeRouter from './server/routes/analyze.js';
+import historyRouter from './server/routes/history.js';
+import db from './server/db/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -38,7 +39,7 @@ app.use('/api/analyze', analyzeRouter);
 app.use('/api/history', historyRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(fileURLToPath(new URL('./public', import.meta.url))));
 
 // Last-resort error handler: never send stack traces to the browser.
 app.use((err, req, res, next) => {

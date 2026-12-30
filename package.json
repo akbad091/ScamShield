@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "AI-assisted scam message detection (student competition MVP)",
   "main": "server.js",
+  "type": "module",
   "engines": {
     "node": ">=20"
   },
