@@ -36,4 +36,10 @@ async function getRecent(limit) {
   return rows;
 }
 
-module.exports = { isEnabled, saveAnalysis, getRecent, redact };
+// Returns false when no entry has this id.
+async function deleteAnalysis(id) {
+  const { rowCount } = await pool.query('DELETE FROM analyses WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+module.exports = { isEnabled, saveAnalysis, getRecent, deleteAnalysis, redact };

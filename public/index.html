@@ -151,9 +151,10 @@
         <div class="wrap flex flex-col gap-4 py-[29px] lg:py-[42px]">
           <div class="flex flex-col gap-[5px]">
             <p class="eyebrow">04  /  HISTORY</p>
-            <h2 class="h-section">Recent Analyses</h2>
+            <h2 id="history-title" tabindex="-1" class="h-section">Recent Analyses</h2>
             <p class="lead">Only the risk level, a short summary and the time are saved.</p>
           </div>
+          <p id="history-error" role="alert" hidden class="text-sm text-high"></p>
           <ul id="history-list" class="flex flex-col gap-[9px]"></ul>
         </div>
       </section>

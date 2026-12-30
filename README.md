@@ -24,7 +24,7 @@ scamshield/
   server.js                  Express app: security headers, CORS, static files
   server/
     routes/analyze.js        POST /api/analyze (with rate limit)
-    routes/history.js        GET  /api/history
+    routes/history.js        GET  /api/history, DELETE /api/history/:id
     services/aiService.js    Prompt, JSON schema, call to Groq
     services/validate.js     Checks on the input and on the AI answer
     db/index.js              Optional PostgreSQL, parameterized queries
@@ -80,7 +80,7 @@ Add to `.env`, then restart:
 DATABASE_URL=postgresql://scamshield:choose_a_password@localhost:5432/scamshield
 ```
 
-History is shared by everyone who uses the same server (there are no accounts).
+History is shared by everyone who uses the same server (there are no accounts), and anyone can delete entries.
 Do not publish the site online with history enabled.
 
 ## Test it

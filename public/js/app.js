@@ -154,6 +154,29 @@ async function analyze(event) {
   }
 }
 
+function showHistoryError(message) {
+  $('history-error').textContent = message;
+  $('history-error').hidden = !message;
+}
+
+async function deleteHistoryItem(id, row, button) {
+  if (!window.confirm('Delete this analysis? This cannot be undone.')) return;
+
+  showHistoryError('');
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/history/${id}`, { method: 'DELETE' });
+    // 404 means it was already deleted, for example in another tab.
+    if (!response.ok && response.status !== 404) throw new Error(`Status ${response.status}`);
+    row.remove();
+    $('history-title').focus({ preventScroll: true });
+    await loadHistory(); // brings in the next older entry, if there is one
+  } catch {
+    button.disabled = false;
+    showHistoryError('Could not delete this analysis. Please try again.');
+  }
+}
+
 async function loadHistory() {
   try {
     const response = await fetch('/api/history');
@@ -161,12 +184,18 @@ async function loadHistory() {
     if (!response.ok || !data.enabled) return;
 
     const items = data.items.map((item) => {
-      const row = element('li', 'rounded-[13px] border border-card-line bg-card p-3 lg:p-[17px]');
+      const row = element('li', 'flex items-start gap-3 rounded-[13px] border border-card-line bg-card p-3 lg:p-[17px]');
       const date = new Date(item.createdAt).toLocaleString('en-GB');
-      row.append(
+      const button = element('button', 'chip shrink-0 hover:text-high disabled:opacity-40', 'Delete');
+      button.type = 'button';
+      button.setAttribute('aria-label', `Delete analysis from ${date}`);
+      button.addEventListener('click', () => deleteHistoryItem(item.id, row, button));
+      const copy = element('div', 'min-w-0 flex-1');
+      copy.append(
         element('p', `text-[11px] font-bold tracking-[1.05px] ${RISK[item.riskLevel].text}`, `${item.riskLevel} RISK · ${date}`),
         element('p', 'mt-1 text-sm text-muted', item.summary)
       );
+      row.append(copy, button);
       return row;
     });
     $('history-list').replaceChildren(...(items.length ? items : [element('li', 'text-sm text-muted', 'No analyses yet.')]));
