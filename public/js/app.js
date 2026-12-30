@@ -9,9 +9,9 @@ const analyzeButton = $('analyze-button');
 
 // Full class names so that Tailwind can find them.
 const RISK = {
-  LOW: { label: 'LOW RISK', icon: 'icon-low', text: 'text-low', fill: 'bg-low', card: 'bg-[#183431] border-[#2f584c]' },
-  MEDIUM: { label: 'MEDIUM RISK', icon: 'icon-alert', text: 'text-medium', fill: 'bg-medium', card: 'bg-[#342c2b] border-[#5d4936]' },
-  HIGH: { label: 'HIGH RISK', icon: 'icon-alert', text: 'text-high', fill: 'bg-high', card: 'bg-[#352332] border-[#663744]' },
+  LOW: { label: 'LOW RISK', icon: 'icon-low', text: 'text-low', fill: 'bg-low', card: 'bg-low-bg border-low-line' },
+  MEDIUM: { label: 'MEDIUM RISK', icon: 'icon-alert', text: 'text-medium', fill: 'bg-medium', card: 'bg-medium-bg border-medium-line' },
+  HIGH: { label: 'HIGH RISK', icon: 'icon-alert', text: 'text-high', fill: 'bg-high', card: 'bg-high-bg border-high-line' },
 };
 const ICONS = ['urgency', 'link', 'sensitive', 'reward', 'other'];
 
@@ -79,7 +79,7 @@ function showResult(data, message) {
 
   $('warnings').replaceChildren(
     ...data.warningSigns.map((sign) => {
-      const item = element('li', 'flex items-start gap-[9px] rounded-[9px] border border-[#283a52] bg-[#101a2d] px-2.5 py-[9px]');
+      const item = element('li', 'flex items-start gap-[9px] rounded-[9px] border border-card-line bg-inset px-2.5 py-[9px]');
       const category = ICONS.includes(sign.category) ? sign.category : 'other';
       const icon = element('span', `icon size-4 icon-${category} ${style.text}`);
       icon.setAttribute('aria-hidden', 'true');
@@ -95,8 +95,8 @@ function showResult(data, message) {
     ...data.recommendations.map((text, i) => {
       const item = element('li', 'flex items-start gap-2');
       item.append(
-        element('span', 'rounded-md border border-[#286276] bg-[#173b4d] px-1.5 py-0.5 text-[11px] leading-[15px] font-bold text-[#86eaf3]', i + 1),
-        element('p', 'flex-1 text-sm leading-5 text-[#d5e6f2]', text)
+        element('span', 'rounded-md border border-accent-line bg-accent-tile px-1.5 py-0.5 text-[11px] leading-[15px] font-bold text-cyan-soft', i + 1),
+        element('p', 'flex-1 text-sm leading-5 text-body', text)
       );
       return item;
     })

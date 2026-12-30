@@ -38,7 +38,69 @@
   --color-medium: #ffd183;
   --color-high: #ff9ca8;
   --color-meter-off: #455066;
+  --color-accent: #46deef;
+  --color-accent-bg: #112a3a;
+  --color-accent-tile: #16394b;
+  --color-accent-line: #28526b;
+  --color-caption: #9db2cd;
+  --color-body: #d0dae9;
+  --color-raised: #17283e;
+  --color-strong-line: #35516b;
+  --color-inset: #101a2d;
+  --color-advice: #142538;
+  --color-low-bg: #183431;
+  --color-low-line: #2f584c;
+  --color-medium-bg: #342c2b;
+  --color-medium-line: #5d4936;
+  --color-high-bg: #352332;
+  --color-high-line: #663744;
+  --color-info-bg: #253354;
+  --color-info-line: #394e78;
+  --color-shade: #0000003d;
 }
+
+/* Light mode: same names, different values. js/theme.js sets data-theme. */
+:root[data-theme="light"] {
+  --color-page: #f4f7fb;
+  --color-bar: #ffffff;
+  --color-bar-line: #d8e1ec;
+  --color-section: #eaf0f7;
+  --color-section-line: #d8e1ec;
+  --color-card: #ffffff;
+  --color-card-line: #d3dde9;
+  --color-field: #f8fafd;
+  --color-ink: #0f1b2d;
+  --color-muted: #475870;
+  --color-subtle: #475870;
+  --color-cyan: #0891b2;
+  --color-cyan-soft: #0e6b85;
+  --color-low: #047352;
+  --color-medium: #96480a;
+  --color-high: #b91c3c;
+  --color-meter-off: #cbd5e1;
+  --color-accent: #0787a6;
+  --color-accent-bg: #e2f5fa;
+  --color-accent-tile: #d9f1f7;
+  --color-accent-line: #a5d5e2;
+  --color-caption: #506279;
+  --color-body: #2c3b50;
+  --color-raised: #eef4fa;
+  --color-strong-line: #b4c6d9;
+  --color-inset: #f6f9fc;
+  --color-advice: #edf8fb;
+  --color-low-bg: #e3f6ee;
+  --color-low-line: #a9dcc6;
+  --color-medium-bg: #fdf2de;
+  --color-medium-line: #ecd0a0;
+  --color-high-bg: #fdecef;
+  --color-high-line: #f2bcc6;
+  --color-info-bg: #e6ecfd;
+  --color-info-line: #bccaf2;
+  --color-shade: #1e3a5f1f;
+}
+
+/* The icons were drawn for a dark background. The radar panel stays dark. */
+:root[data-theme="light"] img:not(.on-dark img) { filter: brightness(0.5) saturate(1.6); }
 
 @layer base {
   html { scroll-behavior: smooth; }
@@ -50,16 +112,16 @@
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1208px] px-5; }
   .nav-link { @apply px-[3px] py-[9px] text-[13px] leading-[18px] font-semibold text-subtle transition-colors hover:text-ink lg:text-sm lg:leading-5; }
-  .primary { @apply flex items-center justify-center gap-2.5 rounded-[10px] bg-linear-to-r from-[#47e2f4] to-cyan px-[19px] py-[13px] text-sm leading-5 font-bold text-[#081725] transition hover:brightness-110 disabled:opacity-40; }
-  .chip { @apply flex items-center gap-[5px] rounded-[7px] border border-[#38536d] bg-[#17283e] px-1.5 py-1.5 lg:px-2 text-[11px] leading-4 font-medium text-[#dae8f7] transition-colors hover:border-cyan lg:text-xs; }
-  .eyebrow { @apply text-[10px] leading-[17px] font-bold tracking-[1.7px] whitespace-pre-wrap text-[#7be4f3]; }
+  .primary { @apply flex items-center justify-center gap-2.5 rounded-[10px] bg-linear-to-r from-[#47e2f4] to-[#22d3ee] px-[19px] py-[13px] text-sm leading-5 font-bold text-[#081725] transition hover:brightness-110 disabled:opacity-40; }
+  .chip { @apply flex items-center gap-[5px] rounded-[7px] border border-strong-line bg-raised px-1.5 py-1.5 lg:px-2 text-[11px] leading-4 font-medium text-body transition-colors hover:border-cyan lg:text-xs; }
+  .eyebrow { @apply text-[10px] leading-[17px] font-bold tracking-[1.7px] whitespace-pre-wrap text-cyan-soft; }
   .h-section { @apply text-[27px] leading-[33px] font-bold tracking-[-0.8px] lg:text-[34px] lg:leading-10; }
-  .lead { @apply text-sm leading-[21px] text-[#aabbd1] lg:text-[15px] lg:leading-[22px]; }
+  .lead { @apply text-sm leading-[21px] text-muted lg:text-[15px] lg:leading-[22px]; }
   .info-card { @apply flex gap-[11px] rounded-[13px] border border-card-line bg-card p-3 lg:flex-col lg:gap-3 lg:p-[17px]; }
   .info-title { @apply text-[15px] leading-5 font-bold lg:text-[17px] lg:leading-[23px]; }
   .info-text { @apply mt-1 text-[13px] leading-[19px] text-muted lg:text-sm lg:leading-[21px]; }
   .tile { @apply flex size-[38px] shrink-0 items-center justify-center rounded-lg border; }
-  .step-label { @apply text-[9px] leading-3 font-bold tracking-[1.1px] text-[#88abc6] lg:text-[10px]; }
+  .step-label { @apply text-[9px] leading-3 font-bold tracking-[1.1px] text-caption lg:text-[10px]; }
 }
 
 /* Recolorable icons: the SVG exported from Figma is used as a mask. */
@@ -70,6 +132,8 @@
 .icon-link { --icon: url("../assets/warn-link.svg"); }
 .icon-sensitive { --icon: url("../assets/warn-lock.svg"); }
 .icon-reward { --icon: url("../assets/warn-spark.svg"); }
+.icon-theme { --icon: url("../assets/sun.svg"); }
+:root[data-theme="light"] .icon-theme { --icon: url("../assets/moon.svg"); }
 .icon-other { --icon: url("../assets/alert.svg"); }
 
 .scan-arc { transform-origin: 41px 41px; animation: spin 1.1s linear infinite; }

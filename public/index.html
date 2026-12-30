@@ -7,21 +7,28 @@
   <meta name="description" content="Paste a suspicious SMS or email and get an AI-assisted scam risk assessment.">
   <link rel="icon" href="/assets/shield.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/styles.css">
+  <!-- Loaded before the page is drawn, so the saved theme never flashes. -->
+  <script src="/js/theme.js"></script>
 </head>
 <body id="top" class="flex min-h-screen flex-col bg-page font-sans text-ink antialiased">
   <header class="border-b border-bar-line bg-bar">
     <nav class="wrap flex flex-wrap items-center justify-between gap-y-[9px] py-[11px] lg:py-4" aria-label="Main">
-        <a href="#top" data-target="top" class="flex items-center gap-[9px] text-[19px] leading-[27px] font-bold text-[#f2f7ff]">
-          <span class="rounded-lg bg-[#113244] p-1.5"><img src="/assets/shield.svg" alt="" width="18" height="18"></span>ScamShield
+        <a href="#top" data-target="top" class="flex items-center gap-[9px] text-[19px] leading-[27px] font-bold text-ink">
+          <span class="rounded-lg bg-accent-bg p-1.5"><img src="/assets/shield.svg" alt="" width="18" height="18"></span>ScamShield
         </a>
       <ul class="order-last flex w-full gap-4 lg:order-none lg:w-auto lg:gap-[29px]">
-        <li><a class="nav-link text-[#67e5f4]" href="#top" data-target="top">Home</a></li>
+        <li><a class="nav-link text-cyan-soft" href="#top" data-target="top">Home</a></li>
         <li><a class="nav-link" href="#how" data-target="how">How It Works</a></li>
         <li><a class="nav-link" href="#learn" data-target="learn">Learn</a></li>
       </ul>
-      <p class="flex items-center gap-1.5 rounded-full border border-[#214559] bg-[#112a3a] px-[9px] py-[5px] text-[11px] leading-[15px] font-semibold text-[#83eaf6]">
-        <img src="/assets/spark.svg" alt="" width="12" height="12">AI Powered
-      </p>
+      <div class="flex items-center gap-2">
+        <p class="flex items-center gap-1.5 rounded-full border border-accent-line bg-accent-bg px-[9px] py-[5px] text-[11px] leading-[15px] font-semibold text-cyan-soft">
+          <img src="/assets/spark.svg" alt="" width="12" height="12">AI Powered
+        </p>
+        <button id="theme-toggle" type="button" aria-label="Switch to light mode" class="flex size-[30px] items-center justify-center rounded-full border border-accent-line bg-accent-bg text-cyan-soft transition-colors hover:border-cyan">
+          <span class="icon icon-theme size-4" aria-hidden="true"></span>
+        </button>
+      </div>
     </nav>
   </header>
 
@@ -30,17 +37,17 @@
     <div id="view-home">
       <section class="wrap flex flex-col gap-[13px] pt-[30px] pb-[23px] lg:flex-row lg:items-center lg:gap-12 lg:pt-[46px] lg:pb-[50px]">
         <div class="flex min-w-0 flex-1 flex-col items-start gap-[13px] lg:gap-[15px]">
-          <p class="flex items-center gap-2 rounded-md border border-[#214258] bg-[#10283a] px-[9px] py-[5px] text-[10px] leading-[15px] font-bold tracking-[1.45px] text-[#82eaf5]">
+          <p class="flex items-center gap-2 rounded-md border border-accent-line bg-accent-bg px-[9px] py-[5px] text-[10px] leading-[15px] font-bold tracking-[1.45px] text-cyan-soft">
             <img src="/assets/spark.svg" alt="" width="12" height="12">YOUR AI SCAM DETECTOR
           </p>
-          <h1 class="text-[48px] leading-[50px] font-bold tracking-[-2.7px] lg:text-[76px] lg:leading-[75px] lg:tracking-[-4.4px]">Think Before<br><span class="text-[#46deef]">You Click.</span></h1>
+          <h1 class="text-[48px] leading-[50px] font-bold tracking-[-2.7px] lg:text-[76px] lg:leading-[75px] lg:tracking-[-4.4px]">Think Before<br><span class="text-accent">You Click.</span></h1>
           <p class="text-[17px] leading-6 font-semibold lg:text-[19px] lg:leading-7">Let AI help you spot scams before they catch you.</p>
           <p class="text-sm leading-[22px] text-muted lg:text-base lg:leading-[25px]">ScamShield analyzes suspicious messages and highlights warning signs so you know what to do next.</p>
-          <a href="#analyzer" data-target="analyzer" class="flex items-center gap-2.5 rounded-[9px] border border-[#2e6577] bg-[#112638] px-3.5 py-[11px] text-sm leading-5 font-semibold text-[#91f0fa] transition hover:border-cyan">
+          <a href="#analyzer" data-target="analyzer" class="flex items-center gap-2.5 rounded-[9px] border border-accent-line bg-accent-bg px-3.5 py-[11px] text-sm leading-5 font-semibold text-cyan-soft transition hover:border-cyan">
             Analyze a Message<img src="/assets/down.svg" alt="" width="16" height="16">
           </a>
         </div>
-        <div class="relative h-[166px] w-full overflow-hidden rounded-2xl border border-[#263e55] bg-linear-to-r from-[#0f1c30] to-[#10243b] lg:h-[316px] lg:w-[500px] lg:shrink-0" aria-hidden="true">
+        <div class="on-dark relative h-[166px] w-full overflow-hidden rounded-2xl border border-[#263e55] bg-linear-to-r from-[#0f1c30] to-[#10243b] lg:h-[316px] lg:w-[500px] lg:shrink-0" aria-hidden="true">
           <picture>
             <source media="(min-width: 1024px)" srcset="/assets/radar.svg">
             <img src="/assets/radar-mobile.svg" alt="" class="absolute -top-px left-1/2 max-w-none -translate-x-1/2">
@@ -51,20 +58,20 @@
       </section>
 
       <section id="analyzer" class="wrap scroll-mt-4 pb-[35px] lg:pb-[49px]">
-        <form id="analyze-form" novalidate class="flex flex-col gap-[15px] rounded-[17px] border border-[#35516b] bg-linear-to-r from-[#17263c] to-card px-4 py-[17px] shadow-[0_12px_30px_#0000003d] lg:gap-[18px] lg:px-7 lg:py-[26px]">
+        <form id="analyze-form" novalidate class="flex flex-col gap-[15px] rounded-[17px] border border-strong-line bg-linear-to-r from-raised to-card px-4 py-[17px] shadow-[0_12px_30px_var(--color-shade)] lg:gap-[18px] lg:px-7 lg:py-[26px]">
           <div class="flex items-center gap-[9px] lg:gap-3">
-            <span class="rounded-[9px] border border-[#285166] bg-[#163649] p-[9px]"><img src="/assets/scan-title.svg" alt="" width="21" height="21" class="size-[17px] lg:size-[21px]"></span>
+            <span class="rounded-[9px] border border-accent-line bg-accent-tile p-[9px]"><img src="/assets/scan-title.svg" alt="" width="21" height="21" class="size-[17px] lg:size-[21px]"></span>
             <h2 class="text-xl leading-6 font-bold tracking-[-0.55px] lg:text-[27px] lg:leading-8 lg:tracking-[-0.8px]">Check a suspicious message</h2>
           </div>
 
-          <div class="flex flex-col gap-[7px] rounded-[10px] border border-[#314661] bg-field px-[13px] py-3 transition-colors focus-within:border-cyan">
-            <label for="message" class="text-[10px] leading-4 font-bold tracking-[1.05px] text-[#8ea6c1]">MESSAGE TO ANALYZE</label>
+          <div class="flex flex-col gap-[7px] rounded-[10px] border border-strong-line bg-field px-[13px] py-3 transition-colors focus-within:border-cyan">
+            <label for="message" class="text-[10px] leading-4 font-bold tracking-[1.05px] text-caption">MESSAGE TO ANALYZE</label>
             <textarea id="message" dir="auto" aria-describedby="counter privacy" placeholder="Paste a suspicious SMS, email, or message here..."
-              class="field-sizing-content max-h-72 min-h-[68px] w-full resize-none bg-transparent text-sm leading-[21px] text-ink placeholder:text-[#b6c8dc] focus:outline-none lg:min-h-[50px] lg:text-[15px] lg:leading-[23px]"></textarea>
-            <p id="counter" class="text-right text-[11px] leading-[15px] font-medium text-[#9db2cd]">0 / 2,000</p>
+              class="field-sizing-content max-h-72 min-h-[68px] w-full resize-none bg-transparent text-sm leading-[21px] text-ink placeholder:text-muted focus:outline-none lg:min-h-[50px] lg:text-[15px] lg:leading-[23px]"></textarea>
+            <p id="counter" class="text-right text-[11px] leading-[15px] font-medium text-caption">0 / 2,000</p>
           </div>
 
-          <p id="error" role="alert" hidden class="flex items-start gap-2 rounded-[9px] border border-[#663744] bg-[#352332] px-3 py-2.5 text-[13px] leading-[19px] text-high"></p>
+          <p id="error" role="alert" hidden class="flex items-start gap-2 rounded-[9px] border border-high-line bg-high-bg px-3 py-2.5 text-[13px] leading-[19px] text-high"></p>
 
           <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
             <button id="analyze-button" type="submit" class="primary shrink-0"><img src="/assets/scan.svg" alt="" width="18" height="18">Analyze Message</button>
@@ -74,7 +81,7 @@
           </div>
 
           <div class="flex flex-col gap-[7px] lg:flex-row lg:items-center lg:gap-2.5">
-            <p class="text-[10px] leading-4 font-bold tracking-[1.15px] text-[#9fb4d1]">TRY AN EXAMPLE</p>
+            <p class="text-[10px] leading-4 font-bold tracking-[1.15px] text-caption">TRY AN EXAMPLE</p>
             <div class="flex flex-wrap gap-1.5 lg:gap-[7px]">
               <button type="button" class="chip" data-example="0"><img src="/assets/file.svg" alt="" width="12" height="12">Fake delivery notice</button>
               <button type="button" class="chip" data-example="1"><img src="/assets/file.svg" alt="" width="12" height="12">Suspicious prize message</button>
@@ -94,19 +101,19 @@
           </div>
           <ul class="grid gap-[9px] lg:grid-cols-4 lg:gap-3.5 lg:*:min-h-44">
           <li class="info-card">
-            <span class="tile border-[#59433a] bg-[#352a28]"><img src="/assets/urgent.svg" alt="" width="20" height="20"></span>
+            <span class="tile border-medium-line bg-medium-bg"><img src="/assets/urgent.svg" alt="" width="20" height="20"></span>
             <div><h3 class="info-title">Urgent messages</h3><p class="info-text">Scammers may pressure you to act quickly.</p></div>
           </li>
           <li class="info-card">
-            <span class="tile border-[#2a5367] bg-[#1b3448]"><img src="/assets/link.svg" alt="" width="20" height="20"></span>
+            <span class="tile border-accent-line bg-accent-tile"><img src="/assets/link.svg" alt="" width="20" height="20"></span>
             <div><h3 class="info-title">Suspicious links</h3><p class="info-text">Check links carefully before opening them.</p></div>
           </li>
           <li class="info-card">
-            <span class="tile border-[#394e78] bg-[#253354]"><img src="/assets/personal.svg" alt="" width="20" height="20"></span>
+            <span class="tile border-info-line bg-info-bg"><img src="/assets/personal.svg" alt="" width="20" height="20"></span>
             <div><h3 class="info-title">Requests for personal information</h3><p class="info-text">Be cautious about sharing passwords or codes.</p></div>
           </li>
           <li class="info-card">
-            <span class="tile border-[#2a5653] bg-[#1b3b3a]"><img src="/assets/offer.svg" alt="" width="20" height="20"></span>
+            <span class="tile border-low-line bg-low-bg"><img src="/assets/offer.svg" alt="" width="20" height="20"></span>
             <div><h3 class="info-title">Too-good-to-be-true offers</h3><p class="info-text">Unexpected prizes and unrealistic promises can be warning signs.</p></div>
           </li>
           </ul>
@@ -123,21 +130,21 @@
           <ol class="grid gap-[9px] lg:grid-cols-3 lg:gap-3.5 lg:*:min-h-[145px]">
           <li class="info-card">
             <div class="flex shrink-0 items-start gap-[9px] lg:items-center">
-              <span class="tile border-[#28526b] bg-[#16394b]"><img src="/assets/paste.svg" alt="" width="20" height="20"></span>
+              <span class="tile border-accent-line bg-accent-tile"><img src="/assets/paste.svg" alt="" width="20" height="20"></span>
               <span class="step-label hidden lg:inline">STEP 01</span>
             </div>
             <div><p class="step-label mb-1 lg:hidden">STEP 01</p><h3 class="info-title">Paste</h3><p class="info-text">Enter a suspicious message.</p></div>
           </li>
           <li class="info-card">
             <div class="flex shrink-0 items-start gap-[9px] lg:items-center">
-              <span class="tile border-[#28526b] bg-[#16394b]"><img src="/assets/analyze.svg" alt="" width="20" height="20"></span>
+              <span class="tile border-accent-line bg-accent-tile"><img src="/assets/analyze.svg" alt="" width="20" height="20"></span>
               <span class="step-label hidden lg:inline">STEP 02</span>
             </div>
             <div><p class="step-label mb-1 lg:hidden">STEP 02</p><h3 class="info-title">Analyze</h3><p class="info-text">AI checks for possible scam indicators.</p></div>
           </li>
           <li class="info-card">
             <div class="flex shrink-0 items-start gap-[9px] lg:items-center">
-              <span class="tile border-[#28526b] bg-[#16394b]"><img src="/assets/protect.svg" alt="" width="20" height="20"></span>
+              <span class="tile border-accent-line bg-accent-tile"><img src="/assets/protect.svg" alt="" width="20" height="20"></span>
               <span class="step-label hidden lg:inline">STEP 03</span>
             </div>
             <div><p class="step-label mb-1 lg:hidden">STEP 03</p><h3 class="info-title">Protect</h3><p class="info-text">Understand the risks and learn what to do.</p></div>
@@ -162,17 +169,17 @@
 
     <!-- ========== SCANNING ========== -->
     <div id="view-scanning" hidden class="flex flex-1 items-center justify-center px-5 py-[46px]">
-      <div role="status" class="fade-in flex w-full max-w-[570px] flex-col items-center gap-[17px] rounded-[19px] border border-[#36516c] bg-card px-[35px] py-[38px] text-center">
+      <div role="status" class="fade-in flex w-full max-w-[570px] flex-col items-center gap-[17px] rounded-[19px] border border-strong-line bg-card px-[35px] py-[38px] text-center">
         <svg class="size-[82px]" aria-hidden="true" width="82" height="82" viewBox="0 0 82 82" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M41 78C61.4345 78 78 61.4345 78 41C78 20.5655 61.4345 4 41 4C20.5655 4 4 20.5655 4 41C4 61.4345 20.5655 78 41 78Z" fill="#102B40" stroke="#2C526C"/>
 <path class="scan-arc" d="M41 4C45.8589 4 50.6702 4.95703 55.1593 6.81646C59.6483 8.67588 63.7272 11.4013 67.1629 14.837C70.5987 18.2728 73.3241 22.3517 75.1835 26.8407C77.043 31.3298 78 36.1411 78 41" stroke-width="3" stroke-linecap="round" stroke="#58E5F4"/>
 <path d="M67.9814 39.9887C67.9938 40.3243 68 40.6614 68 41C68 41.3386 67.9938 41.6757 67.9814 42.0113M67.5338 35.978C67.4087 35.3128 67.2592 34.6563 67.0862 34.0093M65.7534 30.2C65.4831 29.5814 65.1903 28.9748 64.876 28.3813M62.7258 24.9661C62.3252 24.4242 61.9048 23.8978 61.4657 23.3881M58.6119 20.5343C58.1022 20.0952 57.5758 19.6748 57.0339 19.2742M53.6187 17.124C53.0252 16.8097 52.4186 16.5169 51.8 16.2466M47.9907 14.9138C47.3437 14.7408 46.6872 14.5913 46.022 14.4662M42.0113 14.0186C41.6757 14.0062 41.3386 14 41 14C40.6614 14 40.3243 14.0062 39.9887 14.0186M35.978 14.4662C35.3128 14.5913 34.6563 14.7408 34.0093 14.9138M30.2 16.2466C29.5814 16.5169 28.9748 16.8097 28.3813 17.124M24.9661 19.2742C24.4242 19.6748 23.8978 20.0952 23.3881 20.5343M20.5343 23.3881C20.0952 23.8978 19.6748 24.4242 19.2742 24.9661M17.124 28.3813C16.8097 28.9748 16.5169 29.5814 16.2466 30.2M14.9138 34.0093C14.7408 34.6563 14.5913 35.3128 14.4662 35.978M14.0186 39.9887C14.0062 40.3243 14 40.6614 14 41C14 41.3386 14.0062 41.6757 14.0186 42.0113M14.4662 46.022C14.5913 46.6872 14.7408 47.3437 14.9138 47.9907M16.2466 51.8C16.5169 52.4186 16.8097 53.0252 17.124 53.6187M19.2742 57.0339C19.6748 57.5758 20.0952 58.1022 20.5343 58.6119M23.3881 61.4657C23.8978 61.9048 24.4242 62.3252 24.9661 62.7258M28.3813 64.876C28.9748 65.1903 29.5814 65.4831 30.2 65.7534M34.0093 67.0862C34.6563 67.2592 35.3128 67.4087 35.978 67.5338M39.9887 67.9814C40.3243 67.9938 40.6614 68 41 68C41.3386 68 41.6757 67.9938 42.0113 67.9814M46.022 67.5338C46.6872 67.4087 47.3437 67.2592 47.9907 67.0862M51.8 65.7534C52.4186 65.4831 53.0252 65.1903 53.6187 64.876M57.0339 62.7258C57.5758 62.3252 58.1022 61.9048 58.6119 61.4657M61.4657 58.6119C61.9048 58.1022 62.3252 57.5758 62.7258 57.0339M64.876 53.6187C65.1903 53.0252 65.4831 52.4186 65.7534 51.8M67.0862 47.9907C67.2592 47.3437 67.4087 46.6872 67.5338 46.022" stroke="#3B82F6" stroke-opacity="0.45"/>
 <path d="M35 41L39 45L47 37M41 24L54 30V41C54 50 47 55 41 58C35 55 28 50 28 41V30L41 24Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#67E9F6"/>
 </svg>
-        <p class="text-[10px] leading-4 font-bold tracking-[1.5px] text-[#8ae7f2]">ANALYSIS IN PROGRESS</p>
+        <p class="text-[10px] leading-4 font-bold tracking-[1.5px] text-cyan-soft">ANALYSIS IN PROGRESS</p>
         <p class="text-[26px] leading-8 font-bold tracking-[-0.7px] lg:text-[33px] lg:leading-10">Analyzing your message…</p>
         <p class="text-sm leading-[21px] text-muted lg:text-base lg:leading-6">Checking the wording, links, and requests for common signs of a scam.</p>
-        <div class="h-[5px] w-full overflow-hidden rounded bg-[#25364e]"><div id="progress" class="h-full rounded bg-cyan"></div></div>
+        <div class="h-[5px] w-full overflow-hidden rounded bg-card-line"><div id="progress" class="h-full rounded bg-cyan"></div></div>
       </div>
     </div>
 
@@ -180,7 +187,7 @@
     <div id="view-result" hidden class="wrap fade-in flex flex-col gap-[17px] pt-[26px] pb-8 lg:gap-[21px] lg:pt-9 lg:pb-[46px]">
       <button type="button" data-reset class="flex items-center gap-2 self-start py-1 text-[13px] leading-[19px] font-semibold text-cyan-soft hover:underline"><img src="/assets/back.svg" alt="" width="15" height="15">Back to analyzer</button>
       <div class="flex flex-col gap-1">
-        <p class="text-[10px] leading-4 font-bold tracking-[1.4px] whitespace-pre-wrap text-[#85daee]">SCAN COMPLETE  /  AI ANALYSIS</p>
+        <p class="text-[10px] leading-4 font-bold tracking-[1.4px] whitespace-pre-wrap text-cyan-soft">SCAN COMPLETE  /  AI ANALYSIS</p>
         <h1 id="result-title" tabindex="-1" class="text-[34px] leading-[41px] font-bold tracking-[-1.35px] lg:text-[43px] lg:leading-[51px]">Analysis results</h1>
         <p class="text-sm leading-[21px] text-muted lg:text-base lg:leading-6">Here’s what stands out and what you can do next.</p>
       </div>
@@ -192,14 +199,14 @@
               <span id="risk-icon" class="icon size-[15px]" aria-hidden="true"></span><span id="risk-label"></span>
             </p>
             <h2 id="headline" class="text-[22px] leading-7 font-bold tracking-[-0.55px] lg:text-[29px] lg:leading-9"></h2>
-            <p id="summary" class="text-sm leading-[21px] text-[#d0dae9] lg:text-[15px] lg:leading-[23px]"></p>
+            <p id="summary" class="text-sm leading-[21px] text-body lg:text-[15px] lg:leading-[23px]"></p>
             <div class="flex w-full flex-col gap-[7px]">
               <div class="flex justify-between font-bold">
-                <p class="text-[10px] leading-[15px] tracking-[1.15px] text-[#d0d9e9]">RISK METER</p>
+                <p class="text-[10px] leading-[15px] tracking-[1.15px] text-body">RISK METER</p>
                 <p id="score" class="text-xs leading-4"></p>
               </div>
               <div id="meter" class="flex gap-1" aria-hidden="true"></div>
-              <div class="flex justify-between text-[11px] leading-[15px] font-medium text-[#c3cee0]"><span>Low</span><span>Medium</span><span>High</span></div>
+              <div class="flex justify-between text-[11px] leading-[15px] font-medium text-body"><span>Low</span><span>Medium</span><span>High</span></div>
             </div>
           </section>
 
@@ -211,13 +218,13 @@
         </div>
 
         <div class="flex flex-col gap-3 lg:w-[377px] lg:shrink-0 lg:gap-4">
-          <section class="flex flex-col gap-3 rounded-[14px] border border-[#2d5368] bg-[#142538] px-[15px] py-4 lg:p-[18px]">
+          <section class="flex flex-col gap-3 rounded-[14px] border border-accent-line bg-advice px-[15px] py-4 lg:p-[18px]">
             <h2 class="text-xl leading-[25px] font-bold lg:text-[22px] lg:leading-7">What Should You Do?</h2>
             <ol id="recommendations" class="flex flex-col gap-3"></ol>
           </section>
-          <section class="flex flex-col gap-1.5 rounded-[14px] border border-card-line bg-[#111b2e] px-3.5 py-[13px] lg:p-[15px]">
-            <h2 class="text-[10px] leading-[15px] font-bold tracking-[1.15px] text-[#a4b8d1]">MESSAGE REVIEWED</h2>
-            <p id="reviewed" dir="auto" class="max-h-48 overflow-y-auto text-[13px] leading-5 break-words whitespace-pre-wrap text-[#b8c8de]"></p>
+          <section class="flex flex-col gap-1.5 rounded-[14px] border border-card-line bg-inset px-3.5 py-[13px] lg:p-[15px]">
+            <h2 class="text-[10px] leading-[15px] font-bold tracking-[1.15px] text-caption">MESSAGE REVIEWED</h2>
+            <p id="reviewed" dir="auto" class="max-h-48 overflow-y-auto text-[13px] leading-5 break-words whitespace-pre-wrap text-muted"></p>
           </section>
           <button type="button" data-reset class="primary lg:self-start"><img src="/assets/scan.svg" alt="" width="18" height="18">Analyze Another Message</button>
         </div>
@@ -229,8 +236,8 @@
     <div class="wrap flex flex-col gap-[17px] py-[25px] lg:gap-[18px] lg:py-8">
       <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-col items-start gap-[7px]">
-        <a href="#top" data-target="top" class="flex items-center gap-[9px] text-[19px] leading-[27px] font-bold text-[#f2f7ff]">
-          <span class="rounded-lg bg-[#113244] p-1.5"><img src="/assets/shield.svg" alt="" width="18" height="18"></span>ScamShield
+        <a href="#top" data-target="top" class="flex items-center gap-[9px] text-[19px] leading-[27px] font-bold text-ink">
+          <span class="rounded-lg bg-accent-bg p-1.5"><img src="/assets/shield.svg" alt="" width="18" height="18"></span>ScamShield
         </a>
           <p class="text-[13px] leading-[18px] text-subtle">Stay alert. Stay protected.</p>
         </div>
@@ -240,7 +247,7 @@
           <li><a class="nav-link" href="#about" data-target="about">About</a></li>
         </ul>
       </div>
-      <p id="about" class="text-[11px] leading-[18px] text-[#9babbf] lg:text-[13px]">AI results are informational and are not a guarantee that a message is safe or fraudulent.</p>
+      <p id="about" class="text-[11px] leading-[18px] text-caption lg:text-[13px]">AI results are informational and are not a guarantee that a message is safe or fraudulent.</p>
     </div>
   </footer>
 
