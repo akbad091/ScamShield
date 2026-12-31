@@ -3,7 +3,7 @@
 //  The steps:
 //    1. read the secret values from .env
 //    2. create the Express app
-//    3. add the security headers and the JSON reader
+//    3. add the security headers
 //    4. connect the addresses (routes)
 //    5. handle the errors
 //    6. start the server
@@ -22,6 +22,7 @@ import helmet from 'helmet';
 // Our own files
 import analyzeRouter from './server/routes/analyze.js';
 import historyRouter from './server/routes/history.js';
+import modelsRouter from './server/routes/models.js';
 import db from './server/db/index.js';
 
 // ---------- THE APP ----------
@@ -29,7 +30,14 @@ const app = express();
 // The "door number" of the server. Use PORT from .env. If there is no PORT, use 3000.
 const PORT = process.env.PORT || 3000;
 
-// ---------- SECURITY AND JSON ----------
+// Online, one proxy (Vercel) stands between the visitor and this server.
+// It writes the visitor's IP in the X-Forwarded-For header.
+// 1 = trust only the last proxy. Without this line, all visitors look like one IP,
+// and the limiter in analyze.js stops everybody together.
+// Do not write true: then a visitor could send a false IP and escape the limiter.
+app.set('trust proxy', 1);
+
+// ---------- SECURITY ----------
 // app.use() adds a step that runs for each request.
 // helmet adds security headers. The Content-Security-Policy tells the browser:
 // "only load files from our own website".
@@ -41,10 +49,6 @@ app.use(
     },
   })
 );
-
-// Read the JSON that the browser sends and put it in req.body.
-// More than 32kb is refused. The error handler below sends the 413 error.
-app.use(express.json({ limit: '32kb' }));
 
 // ---------- ROUTE: GET /api/health ----------
 // Job:     a quick test: is the server OK?
@@ -62,6 +66,7 @@ app.get('/api/health', (req, res) => {
 // The code of these addresses is in server/routes/.
 app.use('/api/analyze', analyzeRouter);
 app.use('/api/history', historyRouter);
+app.use('/api/models', modelsRouter);
 
 // Any other address that starts with /api does not exist: 404 = not found.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -75,9 +80,9 @@ app.use(express.static(fileURLToPath(new URL('./public', import.meta.url))));
 // It must have 4 parameters: this is how Express knows it is an error handler.
 // Never send the real error to the browser: it can show private details.
 app.use((err, req, res, next) => {
-  // The body is bigger than 32kb.
+  // The body is too big. The limit is in server/routes/analyze.js.
   if (err.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'The message is too long.' });
+    return res.status(413).json({ error: 'The message or the image is too big.' });
   }
   // The body is not correct JSON.
   if (err.type === 'entity.parse.failed') {

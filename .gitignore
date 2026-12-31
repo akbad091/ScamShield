@@ -1,3 +1,4 @@
 node_modules/
 .env
 public/css/styles.css
+public/vendor/
