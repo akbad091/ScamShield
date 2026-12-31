@@ -9,6 +9,16 @@
 
 // The message can have 2000 characters, not more.
 const MAX_LENGTH = 2000; // same limit as the design's counter
+// The text of a file can be longer. The browser compresses it to this size.
+// Why 6000? It is about 2500 tokens. The free Groq limit is 8000 tokens per minute.
+const MAX_FILE_LENGTH = 6000; // same limit in public/js/app.js
+
+// The images. The browser makes them small and sends them as JPEG (see public/js/fileImage.js).
+const MAX_IMAGES = 2;             // one image is about 2000 tokens
+const MAX_IMAGE_LENGTH = 1400000; // characters of base64: about 1 MB
+// "/9j/" = the first bytes of a real JPEG, written in base64.
+// We do not accept an http address: our server must not make the AI open a link.
+const JPEG_PATTERN = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 
 // This is an array (a list). Only these 3 levels are OK.
 const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
@@ -21,32 +31,54 @@ const CATEGORIES = ['urgency', 'link', 'sensitive', 'reward', 'other'];
 // The score must agree with the level.
 const SCORE_RANGES = { LOW: [0, 33], MEDIUM: [34, 66], HIGH: [67, 100] };
 
+// ---------- isImageList ----------
+// Returns: true if this is a list of 1 or 2 correct images
+// Used in: validateMessage
+const isImageList = (images) =>
+  Array.isArray(images) &&
+  images.length >= 1 &&
+  images.length <= MAX_IMAGES &&
+  images.every((image) => typeof image === 'string' && image.length <= MAX_IMAGE_LENGTH && JPEG_PATTERN.test(image));
+
 // ---------- FUNCTION 1: validateMessage ----------
 // Job:     check the user's message before we send it to the AI.
 // Takes:   body -> an object like { message: "..." }
+//          or { message: "...", source: "file" } for the text of a file
+//          or { images: ["data:image/jpeg..."] } for a photo. Then the message is optional.
 // Returns: { error: "..." }    if there is a problem
-//          { message: "..." }  if everything is good
+//          { message: "...", isFile: true or false, images: [...] }  if everything is good
 // Used in: server/routes/analyze.js
 function validateMessage(body) {
+  // Door 0: Are there images? Then they must be correct.
+  const hasImages = body?.images !== undefined;
+  if (hasImages && !isImageList(body.images)) {
+    return { error: 'This image cannot be used. Please try another photo.' };
+  }
+  const images = hasImages ? body.images : [];
+
   // Door 1: Is there no body? OR is the message not a text (string)?
-  if (!body || typeof body.message !== 'string') {
+  // With an image, no message is OK.
+  const rawMessage = body?.message ?? (hasImages ? '' : undefined);
+  if (typeof rawMessage !== 'string') {
     return { error: 'Please provide a message to analyze.' }; // return = give this back and stop here
   }
 
   // trim() removes the spaces at the start and at the end.
-  const message = body.message.trim();
+  const message = rawMessage.trim();
 
   // Door 2: Is the text empty?
-  if (!message) return { error: 'Please paste a message first.' };
+  if (!message && !hasImages) return { error: 'Please paste a message first.' };
 
   // Door 3: Is the text too long?
-  if (message.length > MAX_LENGTH) {
+  const isFile = body.source === 'file';
+  const limit = isFile ? MAX_FILE_LENGTH : MAX_LENGTH;
+  if (message.length > limit) {
     // ${...} puts the value inside the text.
-    return { error: `The message is too long (maximum ${MAX_LENGTH} characters).` };
+    return { error: `The message is too long (maximum ${limit} characters).` };
   }
 
   // The message is good. { message } is the same as { message: message }.
-  return { message };
+  return { message, isFile, images };
 }
 
 // ---------- FUNCTION 2: cleanText ----------

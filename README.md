@@ -24,11 +24,16 @@ scamshield/
   server.js                  Express app: security headers, static files
   server/
     routes/analyze.js        POST /api/analyze (with rate limit)
-    routes/history.js        GET  /api/history, DELETE /api/history/:id
+    routes/models.js         POST /api/models: checks the API key of a visitor
+    routes/limiter.js        Limit of requests per minute
+    routes/history.js        GET  /api/history, DELETE /api/history/:id (own entries only)
     services/aiService.js    Prompt, JSON schema, call to Groq
     services/validate.js     Checks on the input and on the AI answer
+    services/userKey.js      Rules for the API key of a visitor (never saved)
+    services/visitor.js      Anonymous visitor cookie (random id)
     db/index.js              Optional PostgreSQL, parameterized queries
-    db/schema.sql            Table definition
+    db/schema.sql            Table definition, for a new database
+    db/migrations/           Changes for a database that already exists
   public/
     index.html               Home, scanning and result screens
     css/input.css            Tailwind source and Figma colors
@@ -36,8 +41,15 @@ scamshield/
     js/app.js                All page behaviour
     js/theme.js              Light / dark mode button, remembers the choice
     js/samples.js            The four example messages
+    js/compressText.js       Makes the text of a long file short for the AI
+    js/apiKey.js             The visitor's own API key, only in memory
+    js/fileText.js           Reads the text of a PDF, Word or TXT file in the browser
+    js/fileImage.js          Makes photos small and draws the pages of a scanned PDF
+    vendor/                  PDF.js and fflate, copied by the build, do not edit
     assets/                  Icons and illustrations from Figma, Inter font
-  tests/app.test.js          Automated tests (no API key needed)
+  scripts/copyVendor.js      Copies the browser libraries to public/vendor
+  tests/                     Automated tests (no API key, no database needed)
+  vercel.json                Vercel: CSS build, region, security headers
   .env.example               Variables to copy into .env
   package.json
   DEMO.md                    Presentation script and checklist
@@ -45,7 +57,7 @@ scamshield/
 
 ## Run it
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 22 or newer.
 2. Get a free key at https://console.groq.com/keys
 3. In the `scamshield` folder:
 
@@ -63,7 +75,48 @@ npm start
 
 6. Open http://localhost:3000
 
-After changing HTML or classes, restart `npm start` (it rebuilds the CSS), or run `npm run watch:css` in a second terminal.
+After changing HTML or classes, restart `npm start` (it runs the build again), or run `npm run watch:css` in a second terminal.
+
+## Scan a file or a photo
+
+Click **Upload a photo or file**, or paste a screenshot in the box (Ctrl+V).
+
+| File | What happens |
+|---|---|
+| PDF, Word (.docx), .txt | The browser reads the text and puts it in the box, so you can check it. The file stays on your device. |
+| Photo (JPG, PNG, WebP) | The browser makes it small (1,600 pixels) and sends it to the AI. ScamShield does not save it. |
+| Scanned PDF (no text) | The first 2 pages become images. |
+
+- Hidden links (for example behind a button) are added at the end of the text.
+- A long file is not refused. `js/compressText.js` makes its text 6,000 characters or less: it removes repeated lines and page numbers, then keeps the start, the end and the most suspicious lines (links, money, passwords, pressure, prizes). `[...]` shows a missing part.
+- In a PDF, the first 200 pages are read. The page tells you when something is missing.
+- PDF files with a password, old `.doc` files, sound and video are not supported.
+
+## Two AI models that work together
+
+Each model has its own free limit on Groq, so the limits last longer.
+
+| Model | Job |
+|---|---|
+| `qwen/qwen3.8-27b` | Reads the text of an image. If the other model is full or broken, it also analyzes. |
+| `openai/gpt-oss-20b` | Analyzes the text and gives the result. |
+
+The free limits that we measured in December 2026: 100 requests per day for each model, 8,000 tokens per minute, and for the vision model 7,000 input and 1,000 output tokens per minute. This is about 3 photos per minute for the whole website. Your limits are in the Groq console.
+
+## Use your own API key (optional)
+
+Under the message box, a visitor can open **Use your own Groq API key**, check the key and choose a model. Their analyses then use their own limit, not the limit of the website.
+
+What happens to the key:
+
+- It stays in the memory of the page. It is not in localStorage, a cookie or an address. It is gone when the page is closed or loaded again.
+- It goes to our server with each analysis (HTTPS online), then to Groq. The server does not save it, write it in the logs or send it back. `tests/userKey.test.js` checks this.
+- The two keys never mix: if the visitor's key has a problem, we show an error and do not use the key of the website.
+- The result still goes in the history (level and summary), like any other analysis.
+
+A visitor who does not trust the website should not paste a key: they must believe that the code online is this code. A good habit is to make a separate key for tests and delete it after.
+
+Models to choose: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`. To read an image, `qwen/qwen3.8-27b` is always used, with the same key.
 
 ## PostgreSQL history (optional)
 
@@ -81,8 +134,35 @@ Add to `.env`, then restart:
 DATABASE_URL=postgresql://scamshield:choose_a_password@localhost:5432/scamshield
 ```
 
-History is shared by everyone who uses the same server (there are no accounts), and anyone can delete entries.
-Do not publish the site online with history enabled.
+Each browser gets a random id in a cookie (`visitor_id`) and only sees and deletes its own entries.
+There are no accounts: if you clear the cookies or change browser, you no longer see your old entries.
+
+**You already have the table from an older version?** Run the migration one time:
+
+```bash
+psql -U scamshield -h localhost -d scamshield -f server/db/migrations/001_visitor_id.sql
+```
+
+The old entries stay in the table, but no visitor can see or delete them. Until you run it, the analyzer works but history is not saved.
+
+## Put it online (Vercel + Neon)
+
+1. **Neon:** open the SQL Editor, choose the `production` branch and the `neondb` database, paste `server/db/schema.sql` and run it one time.
+2. **Neon:** click **Connect**, turn on **Connection pooling** and copy the address. The host must contain `-pooler`. Change `sslmode=require` to `sslmode=verify-full`.
+3. **Vercel:** import the GitHub repository. `vercel.json` already sets the build, the Frankfurt region and the security headers.
+4. **Vercel:** in Settings > Environment Variables, add these for **Production**, then deploy:
+
+| Name | Required | Value |
+|---|---|---|
+| `GROQ_API_KEY` | Yes | Your Groq key (Groq, not Grok) |
+| `DATABASE_URL` | For history | The Neon address from step 2 |
+| `GROQ_MODEL` | No | Only to change the text model |
+| `GROQ_VISION_MODEL` | No | Only to change the model that reads images |
+
+Do not add `PORT`. After you change a variable, deploy again.
+
+5. **Vercel:** in Firewall, add one rate limit rule for `/api/analyze`. The limiter in the code counts in the memory of each function, so alone it is not a strict limit online.
+6. Do the online tests in `TESTING.md`.
 
 ## Test it
 
@@ -96,7 +176,7 @@ curl -X POST http://localhost:3000/api/analyze -H "Content-Type: application/jso
 
 ## API
 
-`POST /api/analyze` with `{ "message": "..." }` (1 to 2,000 characters) returns:
+`POST /api/analyze` with `{ "message": "..." }` (1 to 2,000 characters, or 6,000 with `"source": "file"`), or with `{ "images": ["data:image/jpeg;base64,..."] }` (1 or 2 JPEG images, about 1 MB each), returns:
 
 ```json
 {
@@ -109,13 +189,15 @@ curl -X POST http://localhost:3000/api/analyze -H "Content-Type: application/jso
 }
 ```
 
-Errors return `{ "error": "..." }` with status 400, 413, 429, 502, 503 or 504.
+Errors return `{ "error": "..." }` with status 400, 401, 413, 429, 502, 503 or 504.
 
 ## Security measures
 
 - API key only in `.env` on the server (ignored by git)
+- The API key of a visitor is never saved or logged
 - Input length and type checks; small request body limit
-- 10 analyses per minute per IP
+- 10 analyses per minute per IP (counted in memory, see "Put it online")
+- History is separated by visitor: random id in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` on HTTPS
 - Security headers and Content-Security-Policy (helmet); no cross-origin access by default
 - The message is passed to the AI as untrusted data, and the AI answer is validated
 - Output is written with `textContent`, never `innerHTML`
@@ -126,6 +208,8 @@ Errors return `{ "error": "..." }` with status 400, 413, 429, 502, 503 or 504.
 - The result is an AI estimate and can be wrong. The score is not a measured probability.
 - Prompt-injection defences reduce the risk but cannot guarantee it.
 - It does not open links or check who really sent a message.
+- It reads the text of a file. It does not look for viruses, and the AI sees only a part of a long file, so it can miss something.
+- The history cookie is not a login: a person who uses the same browser sees the same history.
 - Messages are sent to Groq. Use fictional or anonymized messages.
 
 ## Common problems
@@ -136,4 +220,4 @@ Errors return `{ "error": "..." }` with status 400, 413, 429, 502, 503 or 504.
 | "The AI service returned an error" | Read the terminal. 401: wrong key. Model not found: change `GROQ_MODEL` |
 | "The free AI limit was reached" / "Too many requests" | Wait one minute |
 | "Could not reach the AI service" | Check Wi-Fi, proxy or firewall |
-| History is missing | Check `DATABASE_URL` and that `schema.sql` was run |
+| History is missing | Check `DATABASE_URL` and that `schema.sql` was run (old table: run the migration) |

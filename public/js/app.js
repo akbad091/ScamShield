@@ -14,6 +14,8 @@
 // ---------- CONSTANTS (values that do not change) ----------
 // The biggest message. The same limit is in server/services/validate.js.
 const MAX_LENGTH = 2000;
+// The text of a file can be longer. compressText.js makes it this size or smaller.
+const MAX_FILE_LENGTH = 6000;
 // The score bar has 20 small pieces.
 const SEGMENTS = 20;
 // Show the scanning screen for 700 milliseconds or more.
@@ -37,6 +39,12 @@ const ICONS = ['urgency', 'link', 'sensitive', 'reward', 'other'];
 // The analysis that is running now. null = nothing is running.
 // An AbortController is a "stop button" for a request.
 let currentRequest = null; // AbortController of the analysis in progress
+// The file that we are reading now. null = no file.
+let currentFile = null;
+// true when the text in the box comes from a file.
+let isFileText = false;
+// The small images that we send to the AI (a photo or a scanned PDF).
+let currentImages = [];
 
 // ---------- SMALL HELPERS ----------
 
@@ -67,12 +75,15 @@ function showError(message) {
   $('error').hidden = !message;
 }
 
+// The biggest text for the box now.
+const maxLength = () => (isFileText ? MAX_FILE_LENGTH : MAX_LENGTH);
+
 // Job: update the "0 / 2,000" text, and turn off the button if the message is too long.
 function updateCounter() {
-  const tooLong = textarea.value.trim().length > MAX_LENGTH;
+  const tooLong = textarea.value.trim().length > maxLength();
   // toLocaleString writes 1500 as "1,500".
   const count = textarea.value.length.toLocaleString('en-US');
-  $('counter').textContent = `${count} / 2,000${tooLong ? ' - too long' : ''}`;
+  $('counter').textContent = `${count} / ${maxLength().toLocaleString('en-US')}${tooLong ? ' - too long' : ''}`;
   // toggle adds the red color if tooLong is true, and removes it if false.
   $('counter').classList.toggle('text-high', tooLong);
   analyzeButton.disabled = tooLong;
@@ -81,10 +92,76 @@ function updateCounter() {
 // Job:  put a text in the box (an example, or an empty text).
 // When JavaScript changes the box, the "input" event does not run.
 // This is why we call updateCounter ourselves.
-function setMessage(text) {
+// fromFile = true if the text comes from a file
+function setMessage(text, fromFile = false) {
   textarea.value = text;
+  isFileText = fromFile;
   showError('');
   updateCounter();
+  // Forget the file: its text must not replace the new message.
+  currentFile = null;
+  $('file-button').disabled = false;
+  $('file-status').textContent = '';
+  setImages([]);
+}
+
+// ---------- FILES ----------
+// Job:   remember the images and show them under the text box.
+// Takes: images -> a list of "data:image/jpeg..." texts. An empty list hides them.
+function setImages(images) {
+  currentImages = images;
+  $('image-list').replaceChildren(
+    ...images.map((source, i) => {
+      const image = element('img', 'max-h-40 rounded-lg border border-strong-line');
+      image.src = source;
+      image.alt = `Image ${i + 1} to analyze`;
+      return image;
+    })
+  );
+  $('image-preview').hidden = images.length === 0;
+}
+
+// Job:     say what happened with the file. We must say it when a part is missing.
+// Takes:   name -> the name of the file, and the result of readFile
+// Returns: a text for the user
+function describeFile(name, { message, images, isCut, hasMorePages, originalLength }) {
+  if (images.length > 0) {
+    const pages = hasMorePages ? ` Only the first ${images.length} pages are used.` : '';
+    return `${name} is ready.${pages} The AI will look at the image. Click Analyze Message.`;
+  }
+  const size = (length) => length.toLocaleString('en-US');
+  const parts = [`Text of ${name} added.`];
+  if (originalLength > message.length) {
+    parts.push(`It was long, so we compressed it from ${size(originalLength)} to ${size(message.length)} characters and kept the most suspicious parts.`);
+  } else if (isCut) {
+    parts.push('Some links of the file are missing.');
+  }
+  if (hasMorePages) parts.push('The file has too many pages: the last pages were not read.');
+  return [...parts, 'Check it, then click Analyze Message.'].join(' ');
+}
+
+// Job:   read a file and put its text or its images in the box. The user checks it, then clicks Analyze.
+// Takes: file -> the file that the user chose
+// The code that reads the file is in fileText.js.
+async function loadFile(file) {
+  setMessage('');
+  currentFile = file;
+  $('file-button').disabled = true;
+  $('file-status').textContent = `Reading ${file.name}...`;
+  try {
+    const { readFile } = await import('/js/fileText.js');
+    const result = await readFile(file, MAX_FILE_LENGTH);
+    if (currentFile !== file) return; // the user chose another message
+    setMessage(result.message, true);
+    setImages(result.images);
+    $('file-status').textContent = describeFile(file.name, result);
+    textarea.focus({ preventScroll: true });
+  } catch (err) {
+    if (currentFile !== file) return;
+    setMessage('');
+    // A FileError has a message for the user. Another error is technical.
+    showError(err.name === 'FileError' ? err.message : 'Could not read this file. Please try again.');
+  }
 }
 
 // Job:   leave the scanning or result screen and go to a part of the home page.
@@ -159,7 +236,7 @@ function showResult(data, message) {
   );
 
   // --- STEP E: Show the screen ---
-  $('reviewed').textContent = message;
+  $('reviewed').textContent = message || 'The image that you sent.';
   showView('result');
   window.scrollTo({ top: 0, behavior: 'instant' });
   // Move the focus to the title, so screen readers read the result.
@@ -175,8 +252,8 @@ async function analyze(event) {
 
   // --- STEP A: Check the message ---
   const message = textarea.value.trim();
-  if (!message) return showError('Please paste a message first.');
-  if (message.length > MAX_LENGTH) return;
+  if (!message && currentImages.length === 0) return showError('Please paste a message first.');
+  if (message.length > maxLength()) return;
 
   showError('');
 
@@ -204,7 +281,12 @@ async function analyze(event) {
       fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({
+          message,
+          source: isFileText ? 'file' : 'message',
+          ...(currentImages.length > 0 && { images: currentImages }),
+          ...ownKey.fields(), // the visitor's own API key, if there is one (apiKey.js)
+        }),
         signal: controller.signal,
       }),
       new Promise((resolve) => setTimeout(resolve, MIN_SCAN_MS)),
@@ -327,6 +409,25 @@ document.addEventListener('click', (event) => {
 textarea.addEventListener('input', () => {
   showError('');
   updateCounter();
+});
+// The button opens the window to choose a file.
+$('file-button').addEventListener('click', () => $('file-input').click());
+$('file-input').addEventListener('change', (event) => {
+  const [file] = event.target.files;
+  if (file) loadFile(file);
+  // Empty the input, so the user can choose the same file again.
+  event.target.value = '';
+});
+$('image-remove').addEventListener('click', () => {
+  setMessage('');
+  textarea.focus();
+});
+// The user pastes a screenshot (Ctrl+V): use it like a file. A pasted text works as before.
+textarea.addEventListener('paste', (event) => {
+  const [file] = event.clipboardData.files;
+  if (!file) return;
+  event.preventDefault();
+  loadFile(file);
 });
 // The user sends the form: start the analysis.
 $('analyze-form').addEventListener('submit', analyze);

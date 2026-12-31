@@ -3,6 +3,7 @@
 //  Address: POST /api/analyze
 //  The steps:
 //    1. count the requests          -> limiter
+//       and read the JSON           -> express.json
 //    2. check the user's message    -> validateMessage
 //    3. ask the AI                  -> analyzeMessage
 //    4. save the result             -> db.saveAnalysis
@@ -11,45 +12,47 @@
 
 // ---------- IMPORTS (tools from other files) ----------
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { createLimiter } from './limiter.js';
 import { validateMessage } from '../services/validate.js';
 import { analyzeMessage, AIError } from '../services/aiService.js';
+import { readUserKey } from '../services/userKey.js';
+import { ensureVisitorId } from '../services/visitor.js';
 import db from '../db/index.js';
 
 // A router is a small group of routes. server.js connects it to /api/analyze.
 const router = express.Router();
 
-// ---------- LIMITER (stops too many requests) ----------
-// 10 analyses per minute per IP protects the free API quota.
-// An IP is the internet address of the user.
-const limiter = rateLimit({
-  windowMs: 60 * 1000,        // the time: 60 seconds x 1000 = 1 minute in milliseconds
-  limit: 10,                  // 10 requests in this time, not more
-  standardHeaders: 'draft-8', // tell the browser how many requests are left
-  legacyHeaders: false,       // do not send the old type of headers
-  message: { error: 'Too many requests. Please wait a minute and try again.' },
-});
+// ---------- JSON ----------
+// Read the JSON that the browser sends and put it in req.body.
+// Two images of 1 MB fit in 3 MB. More is refused: server.js sends the 413 error.
+// Vercel refuses more than 4.5 MB.
+const readJson = express.json({ limit: '3mb' });
 
 // ---------- ROUTE: POST /api/analyze ----------
-// Job:     analyze one message.
-// Takes:   req.body -> { message: "..." }
+// Job:     analyze one message or image. The image is never saved.
+// Takes:   req.body -> { message: "..." }, and source: "file" for the text of a file
+//          { images: ["data:image/jpeg..."] } for a photo
+//          { apiKey, model } if the visitor uses their own Groq key. We never save it.
 // Returns: the result from the AI   if everything is good
 //          { error: "..." }         if there is a problem
-// Order:   limiter runs first, then our function.
-router.post('/', limiter, async (req, res) => {
+// Order:   limiter runs first (before we read a big request), then readJson, then our function.
+router.post('/', createLimiter(), readJson, async (req, res) => {
   // Step 1: Check the message. We get a message OR an error.
-  const { message, error } = validateMessage(req.body);
+  const { message, isFile, images, error } = validateMessage(req.body);
   if (error) return res.status(400).json({ error }); // 400 = the user sent something wrong
+  const userKey = readUserKey(req.body);
+  if (userKey.error) return res.status(400).json({ error: userKey.error });
 
   try {
     // Step 2: Ask the AI. await = wait for the answer.
-    const result = await analyzeMessage(message);
+    const result = await analyzeMessage(message, { isFile, images, userKey });
 
-    // Step 3: Save the result in the database.
+    // Step 3: Save the result in the database, with the id of this visitor.
+    // ensureVisitorId also sends the cookie. No database? Then no cookie.
     // History is optional: a database problem must not break the analysis.
     // This is why there is a second try/catch here.
     try {
-      await db.saveAnalysis(result);
+      if (db.isEnabled()) await db.saveAnalysis(ensureVisitorId(req, res), result);
     } catch (dbError) {
       console.error('Could not save history:', dbError.message);
     }
