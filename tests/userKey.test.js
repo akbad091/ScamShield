@@ -62,13 +62,11 @@ async function startApp(t, reply) {
 // ---------- TEST 1: the shape of the key ----------
 test('checks the key and the model before using them', () => {
   assert.deepEqual(readUserKey({ message: 'hi' }), {}); // no key: use the key of the site
-  assert.deepEqual(readUserKey({ apiKey: ` ${USER_KEY} `, model: MODEL }), { apiKey: USER_KEY, model: MODEL });
+  assert.deepEqual(readUserKey({ apiKey: ` ${USER_KEY} `, model: MODEL }), { apiKey: USER_KEY, company: 'groq', model: MODEL });
 
-  for (const apiKey of ['', null, 5, 'gsk_short', `${USER_KEY}\r\nX-Header: 1`, `sk-${'a'.repeat(50)}`]) {
-    assert.match(readUserKey({ apiKey, model: MODEL }).error, /Groq API key/);
+  for (const apiKey of ['', null, 5, 'gsk_short', `${USER_KEY}\r\nX-Header: 1`, `${USER_KEY} b`, 'a'.repeat(400)]) {
+    assert.match(readUserKey({ apiKey, model: MODEL }).error, /not an API key/);
   }
-  // Groq and Grok are two companies: explain the difference.
-  assert.match(readUserKey({ apiKey: `xai-${'a'.repeat(80)}`, model: MODEL }).error, /Grok/);
   for (const model of [undefined, 'other/model', 'https://bad.example']) {
     assert.match(readUserKey({ apiKey: USER_KEY, model }).error, /model/);
   }
@@ -127,6 +125,7 @@ test('checks the key at Groq and gives only the models that work here', async (t
   const { status, data, headers } = await send('/api/models', { apiKey: USER_KEY });
   assert.equal(status, 200);
   assert.deepEqual(data.models.map((model) => model.id), [MODEL, VISION_MODEL]);
+  assert.deepEqual(data.company, { id: 'groq', name: 'Groq' });
   assert.equal(groq[0].key, USER_KEY);
   assert.equal(headers.get('cache-control'), 'no-store');
 

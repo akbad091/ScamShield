@@ -19,7 +19,7 @@ export async function startServer(t) {
   // The empty values hide the ones in .env.
   const server = spawn(process.execPath, ['server.js'], {
     cwd: fileURLToPath(new URL('../..', import.meta.url)),
-    env: { ...process.env, PORT: String(port), DATABASE_URL: '', GROQ_API_KEY: '' },
+    env: { ...process.env, PORT: String(port), DATABASE_URL: '', GROQ_API_KEY: '', GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' },
   });
   t.after(() => server.kill());
   // Wait for the first text in the terminal: it means the server is ready.

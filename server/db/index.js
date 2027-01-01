@@ -1,19 +1,19 @@
 // ============================================================
 //  db/index.js talks to the database (PostgreSQL).
 //  Each record belongs to one visitor (one browser).
-//  It has six functions:
+//  It has five functions:
 //    1. isEnabled       -> do we have a database?
-//    2. redact          -> hide the private details in a text
-//    3. checkVisitorId  -> stop if the visitor id is not correct
-//    4. saveAnalysis    -> save one analysis
-//    5. getRecent       -> read the last analyses of one visitor
-//    6. deleteAnalysis  -> delete one analysis of one visitor
+//    2. checkVisitorId  -> stop if the visitor id is not correct
+//    3. saveAnalysis    -> save one analysis
+//    4. getRecent       -> read the last analyses of one visitor
+//    5. deleteAnalysis  -> delete one analysis of one visitor
 //  The database is optional. The table is in schema.sql.
 // ============================================================
 
 import { Pool } from 'pg';
 import { attachDatabasePool } from '@vercel/functions';
 import { isVisitorId } from '../services/visitor.js';
+import { redact } from '../services/privacy.js';
 
 // ---------- CONNECTION ----------
 // A pool is a group of open connections that we use again and again.
@@ -43,23 +43,7 @@ pool?.on('error', (err) => console.error('Database error:', err.message));
 // Used in: server.js and the two routes
 const isEnabled = () => pool !== null;
 
-// ---------- FUNCTION 2: redact ----------
-// Job:     hide links, emails and long numbers.
-// Why:     we ask the AI not to repeat private details, but it can make a mistake.
-// Example: redact("Mail a@b.com") gives "Mail [email]"
-// The code between / and / is a regex: a pattern to find text.
-//   g = find all of them, i = big and small letters are the same
-function redact(text) {
-  return text
-    // Links: start with http://, https:// or www.
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[link]')
-    // Emails: text @ text . text
-    .replace(/\S+@\S+\.\S+/g, '[email]')
-    // Long numbers, for example a phone or a card number: 6 characters or more.
-    .replace(/\+?\d[\d ().-]{4,}\d/g, '[number]');
-}
-
-// ---------- FUNCTION 3: checkVisitorId ----------
+// ---------- FUNCTION 2: checkVisitorId ----------
 // Job:    the last guard before the SQL: no correct visitor id, no query.
 // Throws: an error if the id is missing or has a bad shape
 // Used in: the three functions below
@@ -67,7 +51,7 @@ function checkVisitorId(visitorId) {
   if (!isVisitorId(visitorId)) throw new Error('A correct visitor id is required.');
 }
 
-// ---------- FUNCTION 4: saveAnalysis ----------
+// ---------- FUNCTION 3: saveAnalysis ----------
 // Job:     save the level and the summary. The user's message is NOT saved.
 // Takes:   visitorId -> the owner of this analysis
 //          the result from the AI (we only take riskLevel and summary)
@@ -82,7 +66,7 @@ async function saveAnalysis(visitorId, { riskLevel, summary }) {
   ]);
 }
 
-// ---------- FUNCTION 5: getRecent ----------
+// ---------- FUNCTION 4: getRecent ----------
 // Job:     read the last analyses of one visitor, the newest first.
 // The old records have visitor_id NULL. "NULL = something" is never true in SQL,
 // so nobody can see them.
@@ -102,7 +86,7 @@ async function getRecent(visitorId, limit) {
   return rows;
 }
 
-// ---------- FUNCTION 6: deleteAnalysis ----------
+// ---------- FUNCTION 5: deleteAnalysis ----------
 // Job:     delete one analysis, only if it belongs to this visitor.
 // Takes:   visitorId -> the owner
 //          id        -> the number of the analysis
@@ -119,4 +103,4 @@ async function deleteAnalysis(visitorId, id) {
 
 // ---------- EXPORT ----------
 // We export one object, so the tests can replace its functions.
-export default { isEnabled, saveAnalysis, getRecent, deleteAnalysis, redact };
+export default { isEnabled, saveAnalysis, getRecent, deleteAnalysis };

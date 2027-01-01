@@ -1,7 +1,7 @@
 # ScamShield
 
 An AI-assisted checker for suspicious SMS, email and chat messages.
-Built with HTML, Tailwind CSS, vanilla JavaScript, Node.js, Express and PostgreSQL (optional). AI: Groq free tier.
+Built with HTML, Tailwind CSS, vanilla JavaScript, Node.js, Express and PostgreSQL (optional). AI: Groq free tier, with OpenRouter and Google Gemini as backups.
 
 ## Architecture
 
@@ -9,13 +9,13 @@ Built with HTML, Tailwind CSS, vanilla JavaScript, Node.js, Express and PostgreS
 Browser (public/)  --POST /api/analyze-->  Express (server.js)
                                              1. rate limit
                                              2. validate the message
-                                             3. Groq AI, strict JSON schema
+                                             3. Groq AI (or a backup), strict JSON schema
                                              4. validate the AI answer
                                              5. save level + summary (optional, PostgreSQL)
                    <------ clean JSON ------
 ```
 
-The API key stays on the server. The browser never sees it.
+The API keys of the site stay on the server. The browser never sees them.
 
 ## Folder structure
 
@@ -27,7 +27,10 @@ scamshield/
     routes/models.js         POST /api/models: checks the API key of a visitor
     routes/limiter.js        Limit of requests per minute
     routes/history.js        GET  /api/history, DELETE /api/history/:id (own entries only)
-    services/aiService.js    Prompt, JSON schema, call to Groq
+    services/aiService.js    Prompt, JSON schema, steps of an analysis
+    services/companies.js    List of the AI companies: addresses, settings, models
+    services/providers.js    Keys, order of the models, requests, errors
+    services/privacy.js      Hides emails, long numbers and links
     services/validate.js     Checks on the input and on the AI answer
     services/userKey.js      Rules for the API key of a visitor (never saved)
     services/visitor.js      Anonymous visitor cookie (random id)
@@ -81,6 +84,8 @@ After changing HTML or classes, restart `npm start` (it runs the build again), o
 
 Click **Upload a photo or file**, or paste a screenshot in the box (Ctrl+V).
 
+This part needs the visitor's own API key (see below), because a file or a photo uses many tokens. The server checks it too: without a key it answers `403`. A typed message is free.
+
 | File | What happens |
 |---|---|
 | PDF, Word (.docx), .txt | The browser reads the text and puts it in the box, so you can check it. The file stays on your device. |
@@ -103,20 +108,41 @@ Each model has its own free limit on Groq, so the limits last longer.
 
 The free limits that we measured in December 2026: 100 requests per day for each model, 8,000 tokens per minute, and for the vision model 7,000 input and 1,000 output tokens per minute. This is about 3 photos per minute for the whole website. Your limits are in the Groq console.
 
-## Use your own API key (optional)
+## When Groq is full: OpenRouter, then Gemini
 
-Under the message box, a visitor can open **Use your own Groq API key**, check the key and choose a model. Their analyses then use their own limit, not the limit of the website.
+The server asks the models in this order, and stops at the first answer:
+
+1. Groq `openai/gpt-oss-20b`
+2. Groq `qwen/qwen3.8-27b`
+3. OpenRouter `prime-intellect/intellect-4:free`, then `z-ai/glm-5.3:free` (only if `OPENROUTER_API_KEY` is set)
+4. Google Gemini `gemini-3.5-flash-lite` (only if `GEMINI_API_KEY` is set)
+
+It goes to the next one after an error, a finished limit, an unreadable answer, or 5 to 12 seconds without an answer. If a company refuses the key, it goes directly to the next company.
+
+- Many keys of the same Groq account do not help: the limit is for the account, not for the key. This is why the backup is another company.
+- The free limit of OpenRouter is 50 requests per day and 20 per minute for the account (1,000 per day after you buy 10 credits). A free model can disappear: change `OPENROUTER_MODELS`.
+- Free models can keep the texts, and Google can use them to improve its products. So we hide emails and long numbers before we send the text (names and other details stay), and the page tells the visitor.
+- Google does not allow a website to offer the free version of Gemini to people in the European Economic Area, Switzerland and the United Kingdom. On Vercel we read the country of the visitor and do not use Gemini there.
+- Files, photos and visitors with their own key never go to the backups.
+
+## Use your own API key
+
+Under the message box, a visitor can open **Use your own API key**, check the key and choose a model. It is needed to scan a file or a photo, and optional for a typed message. Their analyses then use their own limit, not the limit of the website.
+
+The key can come from 8 companies: Groq, OpenRouter, Google Gemini, OpenAI, Claude (Anthropic), xAI (Grok), Mistral and DeepSeek. We find the company from the start of the key (`gsk_`, `sk-or-`, `AIza`, `sk-ant-`...). The keys of Mistral, DeepSeek and old OpenAI accounts have no special start, so the visitor chooses the company.
+
+We tested Groq and OpenRouter with real keys. The others follow their documentation and are tested only with false answers (`tests/companies.test.js`). To add a company, add it in `services/companies.js` and in the list of `index.html`.
 
 What happens to the key:
 
 - It stays in the memory of the page. It is not in localStorage, a cookie or an address. It is gone when the page is closed or loaded again.
-- It goes to our server with each analysis (HTTPS online), then to Groq. The server does not save it, write it in the logs or send it back. `tests/userKey.test.js` checks this.
-- The two keys never mix: if the visitor's key has a problem, we show an error and do not use the key of the website.
+- It goes to our server with each analysis (HTTPS online), then only to its own company. The addresses are written in our code, so a visitor cannot change them. The server does not save it, write it in the logs or send it back. `tests/userKey.test.js` checks this.
+- The two keys never mix: if the visitor's key has a problem, we show an error and do not use the keys of the website.
 - The result still goes in the history (level and summary), like any other analysis.
 
 A visitor who does not trust the website should not paste a key: they must believe that the code online is this code. A good habit is to make a separate key for tests and delete it after.
 
-Models to choose: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`. To read an image, `qwen/qwen3.8-27b` is always used, with the same key.
+With a Groq key, `qwen/qwen3.8-27b` always reads the images. With another company, the chosen model reads them, so it must be a model that sees images. Except for Groq, we hide emails and long numbers in the text before we send it (not inside an image).
 
 ## PostgreSQL history (optional)
 
@@ -155,9 +181,13 @@ The old entries stay in the table, but no visitor can see or delete them. Until 
 | Name | Required | Value |
 |---|---|---|
 | `GROQ_API_KEY` | Yes | Your Groq key (Groq, not Grok) |
+| `OPENROUTER_API_KEY` | For the backup | Your OpenRouter key |
+| `GEMINI_API_KEY` | For the last backup | Your key from Google AI Studio |
 | `DATABASE_URL` | For history | The Neon address from step 2 |
 | `GROQ_MODEL` | No | Only to change the text model |
 | `GROQ_VISION_MODEL` | No | Only to change the model that reads images |
+| `OPENROUTER_MODELS` | No | Only to change the free models (names with commas) |
+| `GEMINI_MODEL` | No | Only to change the Gemini model |
 
 Do not add `PORT`. After you change a variable, deploy again.
 
@@ -176,7 +206,7 @@ curl -X POST http://localhost:3000/api/analyze -H "Content-Type: application/jso
 
 ## API
 
-`POST /api/analyze` with `{ "message": "..." }` (1 to 2,000 characters, or 6,000 with `"source": "file"`), or with `{ "images": ["data:image/jpeg;base64,..."] }` (1 or 2 JPEG images, about 1 MB each), returns:
+`POST /api/analyze` with `{ "message": "..." }` (1 to 2,000 characters, or 6,000 with `"source": "file"`), or with `{ "images": ["data:image/jpeg;base64,..."] }` (1 or 2 JPEG images, about 1 MB each), returns the JSON below. A file or an image also needs `apiKey` and `model` (the visitor's own key), and `company` if the key does not show it.
 
 ```json
 {
@@ -189,7 +219,7 @@ curl -X POST http://localhost:3000/api/analyze -H "Content-Type: application/jso
 }
 ```
 
-Errors return `{ "error": "..." }` with status 400, 401, 413, 429, 502, 503 or 504.
+Errors return `{ "error": "..." }` with status 400, 401, 402, 403, 413, 429, 502, 503 or 504.
 
 ## Security measures
 
@@ -210,7 +240,7 @@ Errors return `{ "error": "..." }` with status 400, 401, 413, 429, 502, 503 or 5
 - It does not open links or check who really sent a message.
 - It reads the text of a file. It does not look for viruses, and the AI sees only a part of a long file, so it can miss something.
 - The history cookie is not a login: a person who uses the same browser sees the same history.
-- Messages are sent to Groq. Use fictional or anonymized messages.
+- Messages are sent to Groq, and sometimes to a free model of OpenRouter or Google Gemini. Use fictional or anonymized messages.
 
 ## Common problems
 
