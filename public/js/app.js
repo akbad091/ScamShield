@@ -140,6 +140,14 @@ function describeFile(name, { message, images, isCut, hasMorePages, originalLeng
   return [...parts, 'Check it, then click Analyze Message.'].join(' ');
 }
 
+// A file or a photo needs the visitor's own API key. The server checks this too.
+// Returns: true if we can continue. If not, it opens the panel for the key.
+function hasKeyForFile() {
+  if (ownKey.isActive()) return true;
+  ownKey.ask();
+  return false;
+}
+
 // Job:   read a file and put its text or its images in the box. The user checks it, then clicks Analyze.
 // Takes: file -> the file that the user chose
 // The code that reads the file is in fileText.js.
@@ -254,11 +262,13 @@ async function analyze(event) {
   const message = textarea.value.trim();
   if (!message && currentImages.length === 0) return showError('Please paste a message first.');
   if (message.length > maxLength()) return;
+  // The visitor can remove the key after they choose a file.
+  if ((isFileText || currentImages.length > 0) && !hasKeyForFile()) return;
 
   showError('');
 
   // --- STEP B: Prepare the stop button ---
-  // Stop after 30 seconds. The server stops waiting for the AI after 20 seconds,
+  // Stop after 30 seconds. The server stops waiting for the AI after 25 seconds,
   // so normally the server answers first.
   const controller = new AbortController();
   currentRequest = controller;
@@ -411,7 +421,9 @@ textarea.addEventListener('input', () => {
   updateCounter();
 });
 // The button opens the window to choose a file.
-$('file-button').addEventListener('click', () => $('file-input').click());
+$('file-button').addEventListener('click', () => {
+  if (hasKeyForFile()) $('file-input').click();
+});
 $('file-input').addEventListener('change', (event) => {
   const [file] = event.target.files;
   if (file) loadFile(file);
@@ -427,7 +439,7 @@ textarea.addEventListener('paste', (event) => {
   const [file] = event.clipboardData.files;
   if (!file) return;
   event.preventDefault();
-  loadFile(file);
+  if (hasKeyForFile()) loadFile(file);
 });
 // The user sends the form: start the analysis.
 $('analyze-form').addEventListener('submit', analyze);

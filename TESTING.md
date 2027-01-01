@@ -191,7 +191,12 @@ await send('DELETE', '/api/history/1');
 
 ## 10. Files
 
-Click **Upload a photo or file** and try:
+Without a key, click **Upload a photo or file**:
+
+- [ ] The part "Use your own API key" opens and explains why. No file window opens.
+- [ ] Ctrl+V with a screenshot does the same
+
+Now add your key (test 11), click **Upload a photo or file** again and try:
 
 - [ ] A PDF with text: the text appears in the box, and you can analyze it
 - [ ] A PDF with a link behind a word or a button: "Links in the file" shows the address
@@ -211,11 +216,17 @@ To see the two models work together, write a wrong name in `GROQ_MODEL` (in `.en
 
 - [ ] Good result: you still get a result, and the terminal shows "AI model problem". Then write the correct name again.
 
+To see the backup help, put `OPENROUTER_API_KEY` (or `GEMINI_API_KEY`) in `.env`, write a wrong value in `GROQ_API_KEY`, restart, and analyze a text.
+
+- [ ] Good result: you still get a result, and the terminal shows "AI model problem, trying the next one: Groq 401". Then write the correct key again.
+
 ## 11. Your own API key
 
-Open **Use your own Groq API key** under the message box.
+Open **Use your own API key** under the message box.
 
 - [ ] A false key (`gsk_` and 52 letters): "Groq refused your API key..."
+- [ ] A text with 48 letters and "Find the company for me": "We do not recognize this key..."
+- [ ] An OpenRouter key: the page finds the company and shows the free models first
 - [ ] A real key: you see a list of models, and the field of the key is empty
 - [ ] Analyze a message: you get a normal result
 - [ ] Reload the page: the badge says "Optional" again, so the key is gone

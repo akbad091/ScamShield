@@ -33,6 +33,9 @@ function fakeAI(t, replies) {
   process.env.GROQ_API_KEY = 'test-key';
   delete process.env.GROQ_MODEL;
   delete process.env.GROQ_VISION_MODEL;
+  // backup.test.js checks the other companies.
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   t.mock.method(console, 'error', () => {});
   t.mock.method(global, 'fetch', async (url, options) => {
     const body = JSON.parse(options.body);
@@ -124,7 +127,7 @@ test('accepts only one or two small JPEG images', () => {
 });
 
 // ---------- TEST 4: the size of the request ----------
-// The test server has no AI key: 503 means that the image passed all the checks.
+// 403 = the server read the images and they are correct, but a photo needs the visitor's own key.
 test('the server accepts two images and refuses a very big request', async (t) => {
   const address = await startServer(t);
   const send = async (images) =>
@@ -134,6 +137,6 @@ test('the server accepts two images and refuses a very big request', async (t) =
       body: JSON.stringify({ images }),
     })).status;
   const image = `data:image/jpeg;base64,/9j/${'A'.repeat(1_200_000)}`;
-  assert.equal(await send([image, image]), 503);
+  assert.equal(await send([image, image]), 403);
   assert.equal(await send(['A'.repeat(4_000_000)]), 413);
 });

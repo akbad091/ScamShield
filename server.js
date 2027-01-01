@@ -24,6 +24,7 @@ import analyzeRouter from './server/routes/analyze.js';
 import historyRouter from './server/routes/history.js';
 import modelsRouter from './server/routes/models.js';
 import db from './server/db/index.js';
+import { isAIConfigured } from './server/services/providers.js';
 
 // ---------- THE APP ----------
 const app = express();
@@ -57,7 +58,7 @@ app.use(
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
-    aiConfigured: Boolean(process.env.GROQ_API_KEY), // Boolean() makes true or false
+    aiConfigured: isAIConfigured(),
     historyEnabled: db.isEnabled(),
   });
 });
@@ -98,8 +99,8 @@ app.use((err, req, res, next) => {
 // The function runs one time, when the server is ready.
 app.listen(PORT, () => {
   console.log(`ScamShield is running on http://localhost:${PORT}`);
-  if (!process.env.GROQ_API_KEY) {
-    console.warn('WARNING: GROQ_API_KEY is missing. Add it to .env to analyze messages.');
+  if (!isAIConfigured()) {
+    console.warn('WARNING: there is no AI key. Add GROQ_API_KEY to .env to analyze messages.');
   }
   console.log(db.isEnabled() ? 'History: enabled' : 'History: disabled (no DATABASE_URL)');
 });

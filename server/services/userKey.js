@@ -1,78 +1,81 @@
 // ============================================================
-//  userKey.js is for a visitor who uses their own Groq API key.
+//  userKey.js is for a visitor who uses their own API key.
+//  The key can come from any company in companies.js.
 //  THE RULE: the key is a secret of the visitor.
 //    - It arrives with a request, we use it, and we forget it.
 //    - Never save it: not in the database, a cookie, a file or a variable of the server.
 //    - Never write it in the logs, and never send it back.
-//  It has two functions:
-//    1. readUserKey    -> check the key and the model of a request
-//    2. listUserModels -> ask Groq if the key works, and which models it has
+//    - Send it only to its own company.
+//  It has three functions:
+//    1. checkKey       -> check the key and find its company
+//    2. readUserKey    -> check the key and the model of a request
+//    3. listUserModels -> ask the company if the key works, and which models it has
 // ============================================================
 
-import { AIError } from './aiService.js';
+import { AIError } from './providers.js';
+import { COMPANIES, findCompany } from './companies.js';
 
-const MODELS_URL = 'https://api.groq.com/openai/v1/models';
+// No space and no new line. So the key cannot add something to the request.
+const KEY_PATTERN = /^[\w.-]{20,300}$/;
+const MODEL_PATTERN = /^[\w.:/~@-]{1,120}$/;
 
-// The models that can follow our strict JSON schema.
-// The visitor can only choose from this list.
-const USABLE_MODELS = [
-  { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (fast)' },
-  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (stronger)' },
-  { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B (also reads images)' },
-];
-
-// Only letters and numbers after gsk_. So the key cannot add a new line to the request.
-const KEY_PATTERN = /^gsk_[A-Za-z0-9]{20,200}$/;
-
-// Returns: { apiKey } or { error }
-function checkKey(value) {
-  const apiKey = typeof value === 'string' ? value.trim() : '';
-  if (apiKey.startsWith('xai-')) {
-    return { error: 'This is a key of Grok (xAI). ScamShield needs a key of Groq: console.groq.com/keys' };
-  }
-  if (!KEY_PATTERN.test(apiKey)) return { error: 'This is not a Groq API key. It starts with gsk_' };
-  return { apiKey };
+// ---------- FUNCTION 1: checkKey ----------
+// Takes:   body -> { apiKey, company }. company is optional.
+// Returns: { apiKey, company } or { error }
+function checkKey(body) {
+  const apiKey = typeof body?.apiKey === 'string' ? body.apiKey.trim() : '';
+  if (!KEY_PATTERN.test(apiKey)) return { error: 'This is not an API key. Copy it again, without spaces.' };
+  const company = findCompany(apiKey, body.company);
+  if (!company) return { error: 'We do not recognize this key. Please choose the company of your key in the list.' };
+  return { apiKey, company };
 }
 
-// ---------- FUNCTION 1: readUserKey ----------
+// ---------- FUNCTION 2: readUserKey ----------
 // Takes:   body -> the request
-// Returns: {}                 if the visitor has no key: we use the key of the site
-//          { apiKey, model }  if they are correct
-//          { error }          if there is a problem
+// Returns: {}                          if the visitor has no key: we use the keys of the site
+//          { apiKey, company, model }  if they are correct
+//          { error }                   if there is a problem
 // Used in: server/routes/analyze.js
 function readUserKey(body) {
   if (body?.apiKey === undefined) return {};
-  const { apiKey, error } = checkKey(body.apiKey);
+  const { apiKey, company, error } = checkKey(body);
   if (error) return { error };
-  if (!USABLE_MODELS.some(({ id }) => id === body.model)) return { error: 'Please choose a model from the list.' };
-  return { apiKey, model: body.model };
+  const { model } = body;
+  const { models } = COMPANIES[company];
+  const isUsable = typeof model === 'string' && MODEL_PATTERN.test(model) && (!models || models.some(({ id }) => id === model));
+  if (!isUsable) return { error: 'Please choose a model from the list.' };
+  return { apiKey, company, model };
 }
 
-// ---------- FUNCTION 2: listUserModels ----------
+// ---------- FUNCTION 3: listUserModels ----------
+// Takes:   the result of checkKey
 // Returns: a list of { id, label }
-// Throws:  an AIError. Its detail never contains the key or the answer of Groq.
+// Throws:  an AIError. Its detail never contains the key or the answer of the company.
 // Used in: server/routes/models.js
-async function listUserModels(apiKey) {
+async function listUserModels({ apiKey, company }) {
+  const { name, modelsUrl, modelsHeaders, pickModels } = COMPANIES[company];
   let response;
   let body;
   try {
-    response = await fetch(MODELS_URL, {
-      headers: { Authorization: `Bearer ${apiKey}` },
+    response = await fetch(modelsUrl, {
+      headers: modelsHeaders ? modelsHeaders(apiKey) : { Authorization: `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(10000), // stop after 10 seconds
     });
     body = await response.json().catch(() => null);
   } catch (err) {
     // err.name is only the type of the problem, for example TimeoutError.
-    throw new AIError(`Could not check a user key (${err.name})`, 'Could not reach Groq. Please try again.', 504);
+    throw new AIError(`Could not check a user key at ${name} (${err.name})`, `Could not reach ${name}. Please try again.`, 504);
   }
-  if (response.status === 401) throw new AIError('Groq refused a user key', 'Groq refused your API key. Check it and try again.', 401);
+  // This request has only the key, so 400 also means a wrong key (xAI and Gemini).
+  if ([400, 401, 403].includes(response.status)) {
+    throw new AIError(`${name} refused a user key`, `${name} refused your API key. Check it and try again.`, 401);
+  }
   if (!response.ok || !Array.isArray(body?.data)) {
-    throw new AIError(`Groq ${response.status} for a user key`, 'Groq could not check your key. Please try again.');
+    throw new AIError(`${name} ${response.status} for a user key`, `${name} could not check your key. Please try again.`);
   }
 
-  const available = new Set(body.data.map((model) => model?.id));
-  const models = USABLE_MODELS.filter(({ id }) => available.has(id));
-  if (models.length === 0) throw new AIError('No usable model for a user key', 'This key has no model that works with ScamShield.', 400);
+  const models = pickModels(body.data.filter((model) => typeof model?.id === 'string'));
+  if (models.length === 0) throw new AIError(`No usable model for a user key at ${name}`, 'This key has no model that works with ScamShield.', 400);
   return models;
 }
 

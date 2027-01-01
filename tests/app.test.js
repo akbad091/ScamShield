@@ -14,10 +14,10 @@ import { validateMessage, validateResult } from '../server/services/validate.js'
 import { analyzeMessage } from '../server/services/aiService.js';
 import express from 'express';
 import db from '../server/db/index.js';
+import { redact, hideContact } from '../server/services/privacy.js';
 import historyRouter from '../server/routes/history.js';
 import { startServer } from './helpers/startServer.js';
 
-const { redact } = db;
 
 // A correct AI answer. The tests copy it and change one thing.
 // { ...good, riskScore: 5 } = a copy of good, but with riskScore 5.
@@ -87,6 +87,18 @@ test('handles a mocked provider answer and errors', async (t) => {
 test('redacts details before saving history', () => {
   const out = redact('Call +212 600-000000, visit http://bad.example or mail a@b.com');
   assert.ok(!/600|bad\.example|a@b\.com/.test(out), out);
+});
+
+// Gemini needs the links to find a scam, so they stay.
+test('hides emails and numbers but keeps the links', () => {
+  assert.equal(
+    hideContact('Pay http://bad.example/1234567, call 0600 000 000 or a@b.com. www.x.example'),
+    'Pay http://bad.example/1234567, call [number] or [email] www.x.example'
+  );
+  // The email of the reader inside a link is private. An @ before the domain is a known trick: keep it.
+  assert.equal(hideContact('https://a.example/?u=me@mail.com&n=1'), 'https://a.example/?u=[email]&n=1');
+  assert.equal(hideContact('http://bank.com@bad.example/x'), 'http://bank.com@bad.example/x');
+  assert.equal(hideContact(''), '');
 });
 
 // ---------- TEST 5: delete a history entry ----------
